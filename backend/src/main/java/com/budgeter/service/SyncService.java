@@ -25,12 +25,15 @@ public class SyncService {
 
     public void syncAll() throws IOException {
         Set<String> existingTxnIds = getExistingTransactionIds();
+        List<List<Object>> allAccountRows = new ArrayList<>();
 
         for (var entry : credentialStore.getAllAccessTokens().entrySet()) {
             String accessToken = entry.getValue();
             syncTransactions(accessToken, existingTxnIds);
-            syncAccounts(accessToken);
+            allAccountRows.addAll(buildAccountRows(accessToken));
         }
+
+        writeAccounts(allAccountRows);
     }
 
     private Set<String> getExistingTransactionIds() throws IOException {
@@ -55,6 +58,7 @@ public class SyncService {
 
             if (!newRows.isEmpty()) {
                 sheetsService.appendRows("Transactions!A:F", newRows);
+                newRows.forEach(row -> existingIds.add(row.get(5).toString()));
             }
 
             hasMore = response.getHasMore();
@@ -67,9 +71,10 @@ public class SyncService {
         if (t.getPersonalFinanceCategory() != null) {
             category = t.getPersonalFinanceCategory().getPrimary();
         }
+        // TODO: handle modified and removed transactions from Plaid sync response
         return List.of(
                 t.getDate().toString(),
-                t.getName(),
+                t.getName() != null ? t.getName() : "",
                 t.getAmount(),
                 category,
                 t.getAccountId() != null ? t.getAccountId() : "",
@@ -77,11 +82,11 @@ public class SyncService {
         );
     }
 
-    private void syncAccounts(String accessToken) throws IOException {
+    private List<List<Object>> buildAccountRows(String accessToken) throws IOException {
         List<AccountBase> accounts = plaidService.getAccounts(accessToken);
         String now = Instant.now().toString();
 
-        List<List<Object>> accountRows = accounts.stream()
+        return accounts.stream()
                 .map(a -> List.<Object>of(
                         a.getAccountId(),
                         a.getName(),
@@ -91,7 +96,9 @@ public class SyncService {
                         now
                 ))
                 .toList();
+    }
 
+    private void writeAccounts(List<List<Object>> accountRows) throws IOException {
         if (!accountRows.isEmpty()) {
             List<List<Object>> allRows = new ArrayList<>();
             allRows.add(List.of("account_id", "name", "type", "institution", "balance", "last_synced"));
