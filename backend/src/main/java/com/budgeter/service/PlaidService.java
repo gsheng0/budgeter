@@ -29,6 +29,9 @@ public class PlaidService {
                 .language("en");
 
         Response<LinkTokenCreateResponse> response = plaidApi.linkTokenCreate(request).execute();
+        if (!response.isSuccessful() || response.body() == null) {
+            throw new IOException("Plaid linkTokenCreate failed: " + response.code());
+        }
         return response.body().getLinkToken();
     }
 
@@ -38,6 +41,9 @@ public class PlaidService {
 
         Response<ItemPublicTokenExchangeResponse> response =
                 plaidApi.itemPublicTokenExchange(request).execute();
+        if (!response.isSuccessful() || response.body() == null) {
+            throw new IOException("Plaid publicTokenExchange failed: " + response.code());
+        }
 
         ItemPublicTokenExchangeResponse body = response.body();
         credentialStore.saveAccessToken(body.getItemId(), body.getAccessToken());
@@ -52,6 +58,9 @@ public class PlaidService {
         }
 
         Response<TransactionsSyncResponse> response = plaidApi.transactionsSync(request).execute();
+        if (!response.isSuccessful() || response.body() == null) {
+            throw new IOException("Plaid transactionsSync failed: " + response.code());
+        }
         return response.body();
     }
 
@@ -60,6 +69,9 @@ public class PlaidService {
                 .accessToken(accessToken);
 
         Response<AccountsGetResponse> response = plaidApi.accountsBalanceGet(request).execute();
+        if (!response.isSuccessful() || response.body() == null) {
+            throw new IOException("Plaid accountsBalanceGet failed: " + response.code());
+        }
         return response.body().getAccounts();
     }
 }

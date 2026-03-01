@@ -28,6 +28,7 @@ public class PlaidConfig {
 
     private String mapEnvironment(String env) {
         return switch (env) {
+            case "development" -> "https://development.plaid.com";
             case "production" -> ApiClient.Production;
             default -> ApiClient.Sandbox;
         };

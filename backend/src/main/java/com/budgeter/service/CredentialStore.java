@@ -29,7 +29,7 @@ public class CredentialStore {
     public String getAccessToken(String itemId) { return credentials.accessTokens.get(itemId); }
     public Map<String, String> getAllAccessTokens() { return Map.copyOf(credentials.accessTokens); }
 
-    public void saveAccessToken(String itemId, String accessToken) throws IOException {
+    public synchronized void saveAccessToken(String itemId, String accessToken) throws IOException {
         credentials.accessTokens.put(itemId, accessToken);
         objectMapper.writerWithDefaultPrettyPrinter()
                 .writeValue(new File(filePath), credentials);
