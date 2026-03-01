@@ -1,0 +1,10 @@
+server:
+  port: 8080
+
+budgeter:
+  google:
+    spreadsheet-id: test-spreadsheet-id
+    credentials-path: src/test/resources/google-credentials-test.json
+  plaid:
+    environment: sandbox
+    credentials-path: src/test/resources/plaid-credentials-test.json
