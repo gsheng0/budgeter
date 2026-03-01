@@ -1,11 +1,11 @@
 package com.budgeter;
 
 import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import org.springframework.boot.test.context.SpringBootTest;
 
+@SpringBootTest
 class BudgeterApplicationTest {
     @Test
-    void mainClassExists() {
-        assertDoesNotThrow(() -> Class.forName("com.budgeter.BudgeterApplication"));
+    void contextLoads() {
     }
 }
