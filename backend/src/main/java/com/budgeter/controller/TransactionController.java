@@ -1,6 +1,7 @@
 package com.budgeter.controller;
 
 import com.budgeter.service.GoogleSheetsService;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.IOException;
@@ -42,17 +43,23 @@ public class TransactionController {
     }
 
     @PutMapping("/{transactionId}/category")
-    public void updateCategory(@PathVariable String transactionId,
+    public ResponseEntity<Void> updateCategory(@PathVariable String transactionId,
                                @RequestBody Map<String, String> body) throws IOException {
+        String category = body.get("category");
+        if (category == null) {
+            return ResponseEntity.badRequest().build();
+        }
+
         List<List<Object>> rows = sheetsService.readRows("Transactions!A2:F");
 
         for (int i = 0; i < rows.size(); i++) {
             if (rows.get(i).size() > 5 && rows.get(i).get(5).toString().equals(transactionId)) {
                 int rowNum = i + 2;
                 sheetsService.updateRows("Transactions!D" + rowNum,
-                        List.of(List.of(body.get("category"))));
-                return;
+                        List.of(List.of(category)));
+                return ResponseEntity.ok().build();
             }
         }
+        return ResponseEntity.notFound().build();
     }
 }

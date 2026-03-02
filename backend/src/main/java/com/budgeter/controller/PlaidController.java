@@ -1,6 +1,7 @@
 package com.budgeter.controller;
 
 import com.budgeter.service.PlaidService;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.IOException;
@@ -24,7 +25,12 @@ public class PlaidController {
     }
 
     @PostMapping("/exchange")
-    public void exchangeToken(@RequestBody Map<String, String> body) throws IOException {
-        plaidService.exchangePublicToken(body.get("publicToken"));
+    public ResponseEntity<Void> exchangeToken(@RequestBody Map<String, String> body) throws IOException {
+        String publicToken = body.get("publicToken");
+        if (publicToken == null) {
+            return ResponseEntity.badRequest().build();
+        }
+        plaidService.exchangePublicToken(publicToken);
+        return ResponseEntity.ok().build();
     }
 }
