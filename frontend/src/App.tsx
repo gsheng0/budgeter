@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, NavLink } from 'react-router-dom';
 import Dashboard from './pages/Dashboard';
+import Transactions from './pages/Transactions';
 
 export default function App() {
   return (
@@ -18,7 +19,7 @@ export default function App() {
       <main className="p-4">
         <Routes>
           <Route path="/" element={<Dashboard />} />
-          <Route path="/transactions" element={<div>Transactions (coming next)</div>} />
+          <Route path="/transactions" element={<Transactions />} />
           <Route path="/accounts" element={<div>Accounts (coming next)</div>} />
         </Routes>
       </main>
