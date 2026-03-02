@@ -1,13 +1,13 @@
 package com.budgeter.controller;
 
-import com.budgeter.service.GoogleSheetsService;
+import com.budgeter.model.TransactionRow;
+import com.internal.sheets.service.SheetsService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.util.Arrays;
 import java.util.List;
 
 import static org.mockito.Mockito.when;
@@ -21,13 +21,13 @@ class TransactionControllerTest {
     private MockMvc mockMvc;
 
     @MockitoBean
-    private GoogleSheetsService sheetsService;
+    private SheetsService sheetsService;
 
     @Test
     void getTransactions_returnsJsonArray() throws Exception {
-        when(sheetsService.readRows("Transactions!A2:F"))
+        when(sheetsService.readAll(TransactionRow.class))
                 .thenReturn(List.of(
-                        Arrays.asList("2026-03-01", "Coffee", -4.5, "FOOD_AND_DRINK", "acct-1", "txn-1")
+                        new TransactionRow("2026-03-01", "Coffee", -4.5, "FOOD_AND_DRINK", "acct-1", "txn-1")
                 ));
 
         mockMvc.perform(get("/api/transactions"))

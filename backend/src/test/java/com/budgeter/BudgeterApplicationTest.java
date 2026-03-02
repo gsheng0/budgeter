@@ -1,6 +1,6 @@
 package com.budgeter;
 
-import com.budgeter.service.GoogleSheetsService;
+import com.internal.sheets.service.SheetsService;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -9,7 +9,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 class BudgeterApplicationTest {
 
     @MockitoBean
-    private GoogleSheetsService googleSheetsService;
+    private SheetsService sheetsService;
 
     @Test
     void contextLoads() {

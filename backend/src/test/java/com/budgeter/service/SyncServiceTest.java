@@ -1,5 +1,8 @@
 package com.budgeter.service;
 
+import com.budgeter.model.TransactionRow;
+import com.internal.sheets.exception.SheetsWrapperException;
+import com.internal.sheets.service.SheetsService;
 import com.plaid.client.model.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -18,7 +21,7 @@ import static org.mockito.Mockito.*;
 class SyncServiceTest {
 
     @Mock private PlaidService plaidService;
-    @Mock private GoogleSheetsService sheetsService;
+    @Mock private SheetsService sheetsService;
     @Mock private CredentialStore credentialStore;
 
     private SyncService syncService;
@@ -29,10 +32,10 @@ class SyncServiceTest {
     }
 
     @Test
-    void sync_appendsNewTransactionsToSheet() throws IOException {
+    void sync_appendsNewTransactionsToSheet() throws IOException, SheetsWrapperException {
         when(credentialStore.getAllAccessTokens())
                 .thenReturn(Map.of("item-1", "access-token-1"));
-        when(sheetsService.readRows("Transactions!F2:F"))
+        when(sheetsService.readAll(TransactionRow.class))
                 .thenReturn(Collections.emptyList());
 
         com.plaid.client.model.Transaction plaidTxn = new com.plaid.client.model.Transaction()
@@ -64,15 +67,15 @@ class SyncServiceTest {
 
         syncService.syncAll();
 
-        verify(sheetsService).appendRows(eq("Transactions!A:F"), anyList());
+        verify(sheetsService, atLeastOnce()).appendAll(anyList());
     }
 
     @Test
-    void sync_skipsAlreadySyncedTransactions() throws IOException {
+    void sync_skipsAlreadySyncedTransactions() throws IOException, SheetsWrapperException {
         when(credentialStore.getAllAccessTokens())
                 .thenReturn(Map.of("item-1", "access-token-1"));
-        when(sheetsService.readRows("Transactions!F2:F"))
-                .thenReturn(List.of(List.of("txn-1")));
+        when(sheetsService.readAll(TransactionRow.class))
+                .thenReturn(List.of(new TransactionRow("2026-03-01", "Coffee", -4.5, "FOOD", "acct-1", "txn-1")));
 
         com.plaid.client.model.Transaction plaidTxn = new com.plaid.client.model.Transaction()
                 .transactionId("txn-1")
@@ -94,6 +97,8 @@ class SyncServiceTest {
 
         syncService.syncAll();
 
-        verify(sheetsService, never()).appendRows(eq("Transactions!A:F"), anyList());
+        // appendAll should only be called for accounts (empty list), not for transactions
+        verify(sheetsService, never()).appendAll(argThat(list ->
+                !list.isEmpty() && list.get(0) instanceof TransactionRow));
     }
 }

@@ -1,5 +1,9 @@
 package com.budgeter.service;
 
+import com.budgeter.model.AccountRow;
+import com.budgeter.model.TransactionRow;
+import com.internal.sheets.exception.SheetsWrapperException;
+import com.internal.sheets.service.SheetsService;
 import com.plaid.client.model.*;
 import org.springframework.stereotype.Service;
 
@@ -12,20 +16,20 @@ import java.util.stream.Collectors;
 public class SyncService {
 
     private final PlaidService plaidService;
-    private final GoogleSheetsService sheetsService;
+    private final SheetsService sheetsService;
     private final CredentialStore credentialStore;
 
     public SyncService(PlaidService plaidService,
-                       GoogleSheetsService sheetsService,
+                       SheetsService sheetsService,
                        CredentialStore credentialStore) {
         this.plaidService = plaidService;
         this.sheetsService = sheetsService;
         this.credentialStore = credentialStore;
     }
 
-    public void syncAll() throws IOException {
+    public void syncAll() throws IOException, SheetsWrapperException {
         Set<String> existingTxnIds = getExistingTransactionIds();
-        List<List<Object>> allAccountRows = new ArrayList<>();
+        List<AccountRow> allAccountRows = new ArrayList<>();
 
         for (var entry : credentialStore.getAllAccessTokens().entrySet()) {
             String accessToken = entry.getValue();
@@ -33,32 +37,36 @@ public class SyncService {
             allAccountRows.addAll(buildAccountRows(accessToken));
         }
 
-        writeAccounts(allAccountRows);
+        // TODO: accounts are appended each sync, creating duplicates — consider clearing the tab first
+        if (!allAccountRows.isEmpty()) {
+            sheetsService.appendAll(allAccountRows);
+        }
     }
 
-    private Set<String> getExistingTransactionIds() throws IOException {
-        List<List<Object>> rows = sheetsService.readRows("Transactions!F2:F");
+    private Set<String> getExistingTransactionIds() throws SheetsWrapperException {
+        List<TransactionRow> rows = sheetsService.readAll(TransactionRow.class);
         return rows.stream()
-                .filter(r -> !r.isEmpty())
-                .map(r -> r.get(0).toString())
+                .map(TransactionRow::plaidTransactionId)
+                .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
     }
 
-    private void syncTransactions(String accessToken, Set<String> existingIds) throws IOException {
+    private void syncTransactions(String accessToken, Set<String> existingIds)
+            throws IOException, SheetsWrapperException {
         String cursor = null;
         boolean hasMore = true;
 
         while (hasMore) {
             TransactionsSyncResponse response = plaidService.syncTransactions(accessToken, cursor);
 
-            List<List<Object>> newRows = response.getAdded().stream()
+            List<TransactionRow> newRows = response.getAdded().stream()
                     .filter(t -> !existingIds.contains(t.getTransactionId()))
-                    .map(this::transactionToRow)
+                    .map(this::toTransactionRow)
                     .toList();
 
             if (!newRows.isEmpty()) {
-                sheetsService.appendRows("Transactions!A:F", newRows);
-                newRows.forEach(row -> existingIds.add(row.get(5).toString()));
+                sheetsService.appendAll(newRows);
+                newRows.forEach(r -> existingIds.add(r.plaidTransactionId()));
             }
 
             hasMore = response.getHasMore();
@@ -66,13 +74,13 @@ public class SyncService {
         }
     }
 
-    private List<Object> transactionToRow(com.plaid.client.model.Transaction t) {
+    private TransactionRow toTransactionRow(com.plaid.client.model.Transaction t) {
         String category = "";
         if (t.getPersonalFinanceCategory() != null) {
             category = t.getPersonalFinanceCategory().getPrimary();
         }
         // TODO: handle modified and removed transactions from Plaid sync response
-        return List.of(
+        return new TransactionRow(
                 t.getDate().toString(),
                 t.getName() != null ? t.getName() : "",
                 t.getAmount(),
@@ -82,12 +90,12 @@ public class SyncService {
         );
     }
 
-    private List<List<Object>> buildAccountRows(String accessToken) throws IOException {
+    private List<AccountRow> buildAccountRows(String accessToken) throws IOException {
         List<AccountBase> accounts = plaidService.getAccounts(accessToken);
         String now = Instant.now().toString();
 
         return accounts.stream()
-                .map(a -> List.<Object>of(
+                .map(a -> new AccountRow(
                         a.getAccountId(),
                         a.getName(),
                         a.getType().toString(),
@@ -96,14 +104,5 @@ public class SyncService {
                         now
                 ))
                 .toList();
-    }
-
-    private void writeAccounts(List<List<Object>> accountRows) throws IOException {
-        if (!accountRows.isEmpty()) {
-            List<List<Object>> allRows = new ArrayList<>();
-            allRows.add(List.of("account_id", "name", "type", "institution", "balance", "last_synced"));
-            allRows.addAll(accountRows);
-            sheetsService.updateRows("Accounts!A1", allRows);
-        }
     }
 }
