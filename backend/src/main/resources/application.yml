@@ -5,6 +5,8 @@ budgeter:
   google:
     spreadsheet-id: ${BUDGETER_SPREADSHEET_ID:your-spreadsheet-id-here}
     credentials-path: ${HOME}/.budgeter/google-credentials.json
+    tokens-dir: ${HOME}/.budgeter/tokens
+    oauth-port: 8888
   plaid:
     environment: sandbox
     credentials-path: ${HOME}/.budgeter/plaid-credentials.json

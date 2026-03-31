@@ -1,8 +1,8 @@
 package com.budgeter.controller;
 
 import com.budgeter.model.TransactionRow;
+import com.budgeter.service.TransactionService;
 import com.internal.sheets.exception.SheetsWrapperException;
-import com.internal.sheets.service.SheetsService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -14,10 +14,10 @@ import java.util.Map;
 @CrossOrigin(origins = "http://localhost:3000")
 public class TransactionController {
 
-    private final SheetsService sheetsService;
+    private final TransactionService transactionService;
 
-    public TransactionController(SheetsService sheetsService) {
-        this.sheetsService = sheetsService;
+    public TransactionController(TransactionService transactionService) {
+        this.transactionService = transactionService;
     }
 
     @GetMapping
@@ -26,13 +26,7 @@ public class TransactionController {
             @RequestParam(required = false) String category,
             @RequestParam(required = false) String account) throws SheetsWrapperException {
 
-        List<TransactionRow> rows = sheetsService.readAll(TransactionRow.class);
-
-        return rows.stream()
-                .filter(t -> month == null || t.date().startsWith(month))
-                .filter(t -> category == null || t.category().equals(category))
-                .filter(t -> account == null || t.account().equals(account))
-                .toList();
+        return transactionService.getTransactions(month, category, account);
     }
 
     @PutMapping("/{transactionId}/category")
@@ -43,20 +37,7 @@ public class TransactionController {
             return ResponseEntity.badRequest().build();
         }
 
-        List<TransactionRow> rows = sheetsService.readAll(TransactionRow.class);
-
-        for (int i = 0; i < rows.size(); i++) {
-            TransactionRow t = rows.get(i);
-            if (transactionId.equals(t.plaidTransactionId())) {
-                int rowNum = i + 2; // +1 for 1-indexed, +1 for header row
-                TransactionRow updated = new TransactionRow(
-                        t.date(), t.description(), t.amount(),
-                        category, t.account(), t.plaidTransactionId()
-                );
-                sheetsService.update(updated, rowNum);
-                return ResponseEntity.ok().build();
-            }
-        }
-        return ResponseEntity.notFound().build();
+        boolean found = transactionService.updateCategory(transactionId, category);
+        return found ? ResponseEntity.ok().build() : ResponseEntity.notFound().build();
     }
 }

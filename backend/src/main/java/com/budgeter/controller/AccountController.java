@@ -1,8 +1,8 @@
 package com.budgeter.controller;
 
 import com.budgeter.model.AccountRow;
+import com.budgeter.service.AccountService;
 import com.internal.sheets.exception.SheetsWrapperException;
-import com.internal.sheets.service.SheetsService;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -12,14 +12,14 @@ import java.util.List;
 @CrossOrigin(origins = "http://localhost:3000")
 public class AccountController {
 
-    private final SheetsService sheetsService;
+    private final AccountService accountService;
 
-    public AccountController(SheetsService sheetsService) {
-        this.sheetsService = sheetsService;
+    public AccountController(AccountService accountService) {
+        this.accountService = accountService;
     }
 
     @GetMapping
     public List<AccountRow> getAccounts() throws SheetsWrapperException {
-        return sheetsService.readAll(AccountRow.class);
+        return accountService.getAccounts();
     }
 }

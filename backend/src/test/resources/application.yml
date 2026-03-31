@@ -5,6 +5,8 @@ budgeter:
   google:
     spreadsheet-id: test-spreadsheet-id
     credentials-path: src/test/resources/google-credentials-test.json
+    tokens-dir: build/test-tokens
+    oauth-port: 0
   plaid:
     environment: sandbox
     credentials-path: src/test/resources/plaid-credentials-test.json

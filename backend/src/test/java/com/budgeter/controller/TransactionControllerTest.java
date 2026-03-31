@@ -1,7 +1,7 @@
 package com.budgeter.controller;
 
 import com.budgeter.model.TransactionRow;
-import com.internal.sheets.service.SheetsService;
+import com.budgeter.service.TransactionService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -21,11 +21,11 @@ class TransactionControllerTest {
     private MockMvc mockMvc;
 
     @MockitoBean
-    private SheetsService sheetsService;
+    private TransactionService transactionService;
 
     @Test
     void getTransactions_returnsJsonArray() throws Exception {
-        when(sheetsService.readAll(TransactionRow.class))
+        when(transactionService.getTransactions(null, null, null))
                 .thenReturn(List.of(
                         new TransactionRow("2026-03-01", "Coffee", -4.5, "FOOD_AND_DRINK", "acct-1", "txn-1")
                 ));

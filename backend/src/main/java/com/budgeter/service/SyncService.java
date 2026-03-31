@@ -2,33 +2,36 @@ package com.budgeter.service;
 
 import com.budgeter.model.AccountRow;
 import com.budgeter.model.TransactionRow;
+import com.budgeter.repository.AccountRepository;
+import com.budgeter.repository.TransactionRepository;
 import com.internal.sheets.exception.SheetsWrapperException;
-import com.internal.sheets.service.SheetsService;
 import com.plaid.client.model.*;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
 import java.time.Instant;
 import java.util.*;
-import java.util.stream.Collectors;
 
 @Service
 public class SyncService {
 
     private final PlaidService plaidService;
-    private final SheetsService sheetsService;
+    private final TransactionRepository transactionRepository;
+    private final AccountRepository accountRepository;
     private final CredentialStore credentialStore;
 
     public SyncService(PlaidService plaidService,
-                       SheetsService sheetsService,
+                       TransactionRepository transactionRepository,
+                       AccountRepository accountRepository,
                        CredentialStore credentialStore) {
         this.plaidService = plaidService;
-        this.sheetsService = sheetsService;
+        this.transactionRepository = transactionRepository;
+        this.accountRepository = accountRepository;
         this.credentialStore = credentialStore;
     }
 
     public void syncAll() throws IOException, SheetsWrapperException {
-        Set<String> existingTxnIds = getExistingTransactionIds();
+        Set<String> existingTxnIds = transactionRepository.findAllTransactionIds();
         List<AccountRow> allAccountRows = new ArrayList<>();
 
         for (var entry : credentialStore.getAllAccessTokens().entrySet()) {
@@ -39,16 +42,8 @@ public class SyncService {
 
         // TODO: accounts are appended each sync, creating duplicates — consider clearing the tab first
         if (!allAccountRows.isEmpty()) {
-            sheetsService.appendAll(allAccountRows);
+            accountRepository.saveAll(allAccountRows);
         }
-    }
-
-    private Set<String> getExistingTransactionIds() throws SheetsWrapperException {
-        List<TransactionRow> rows = sheetsService.readAll(TransactionRow.class);
-        return rows.stream()
-                .map(TransactionRow::plaidTransactionId)
-                .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
     }
 
     private void syncTransactions(String accessToken, Set<String> existingIds)
@@ -65,7 +60,7 @@ public class SyncService {
                     .toList();
 
             if (!newRows.isEmpty()) {
-                sheetsService.appendAll(newRows);
+                transactionRepository.saveAll(newRows);
                 newRows.forEach(r -> existingIds.add(r.plaidTransactionId()));
             }
 
